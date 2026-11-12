@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>서핑스팟 목록</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f5f8fc;
+        }
+
+        h1 { color: #173b61; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background-color: #dcecf9;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🏄 서핑스팟 목록</h1>
+<p>Oracle 데이터베이스에 등록된 서핑스팟 정보입니다.</p>
+
+<table>
+    <thead>
+    <tr>
+        <th>스팟명</th>
+        <th>지역 특성</th>
+        <th>해저 지형</th>
+        <th>수심(m)</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="spot : ${spots}">
+        <td th:text="${spot['스팟명']}"></td>
+        <td th:text="${spot['지역_특성']}"></td>
+        <td th:text="${spot['해저_지형']}"></td>
+        <td th:text="${spot['수심']}"></td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>
