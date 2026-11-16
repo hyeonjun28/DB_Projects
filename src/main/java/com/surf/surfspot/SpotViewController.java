@@ -32,6 +32,6 @@ public class SpotViewController {
 
         model.addAttribute("spots", spots);
 
-        return "spots";
+        return "spot/spots";
     }
 }
