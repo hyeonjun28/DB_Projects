@@ -8,18 +8,35 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 <main class="container pb-5">
-<h4 class="page-title">대여 내역</h4>
-<form class="row g-2 mb-3" th:action="@{/rentals}" method="get">
-<div class="col-auto"><input type="date" name="from" class="form-control" th:value="${from}"></div>
-<div class="col-auto align-self-center">~</div>
-<div class="col-auto"><input type="date" name="to" class="form-control" th:value="${to}"></div>
+<h4 class="page-title">대여 내역 복합 조회</h4>
+<form class="card mb-4" th:action="@{/rentals}" method="get"><div class="card-body row g-2 align-items-end">
+<div class="col-md-2"><label class="form-label small text-muted">시작일</label><input type="date" name="from" class="form-control" th:value="${from}"></div>
+<div class="col-md-2"><label class="form-label small text-muted">종료일</label><input type="date" name="to" class="form-control" th:value="${to}"></div>
+<div class="col-md-2"><label class="form-label small text-muted">매장</label><select name="shopId" class="form-select"><option value="">전체 매장</option>
+<option th:each="s : ${shops}" th:value="${s.shopId}" th:text="${s.name}" th:selected="${s.shopId == selectedShop}">송정 서프샵</option></select></div>
+<div class="col-md-2"><label class="form-label small text-muted">회원(ID/이름)</label><input type="text" name="memberKeyword" class="form-control" placeholder="예: user01" th:value="${memberKeyword}"></div>
+<div class="col-md-2"><label class="form-label small text-muted">상태</label><select name="status" class="form-select">
+<option value="">전체</option>
+<option value="대여중" th:selected="${selectedStatus == '대여중'}">대여중</option>
+<option value="반납완료" th:selected="${selectedStatus == '반납완료'}">반납완료</option>
+</select></div>
 <div class="col-auto"><button class="btn btn-primary">조회</button></div>
-</form>
+<div class="col-auto"><a class="btn btn-outline-secondary" th:href="@{/rentals}">초기화</a></div>
+</div></form>
+<div class="row g-3 mb-4" th:if="${summary != null}">
+<div class="col-md-3"><div class="card summary-card"><div class="card-body"><div class="text-muted small">총 대여 건수</div><div class="fs-5 fw-bold" th:text="${summary.totalCount} + '건'">0건</div></div></div></div>
+<div class="col-md-3"><div class="card summary-card"><div class="card-body"><div class="text-muted small">대여중</div><div class="fs-5 fw-bold text-danger" th:text="${summary.activeCount} + '건'">0건</div></div></div></div>
+<div class="col-md-3"><div class="card summary-card"><div class="card-body"><div class="text-muted small">반납완료</div><div class="fs-5 fw-bold text-success" th:text="${summary.returnedCount} + '건'">0건</div></div></div></div>
+<div class="col-md-3"><div class="card summary-card"><div class="card-body"><div class="text-muted small">확정 총 요금</div><div class="fs-5 fw-bold text-primary" th:text="${#numbers.formatInteger(summary.totalFee,3,'COMMA')} + '원'">0원</div></div></div></div>
+</div>
 <table class="table table-hover align-middle">
-<thead><tr><th>회원</th><th>장비</th><th>대여 시각</th><th>반납 시각</th><th>요금</th><th>상태</th></tr></thead>
-<tbody><tr th:each="r : ${rentals}">
-<td th:text="${r.memberName}">김서핑</td><td th:text="${r.equipName}">숏보드 6'2</td>
-<td th:text="${r.rentTime}">2026-11-20 09:00</td><td th:text="${r.returnTime}">2026-11-20 12:00</td>
+<thead><tr><th>대여번호</th><th>회원</th><th>매장</th><th>장비</th><th>대여 시각</th><th>반납 시각</th><th>요금</th><th>상태</th></tr></thead>
+<tbody>
+<tr th:if="${#lists.isEmpty(rentals)}"><td colspan="8" class="text-center text-muted py-4">조건에 맞는 대여 내역이 없습니다.</td></tr>
+<tr th:each="r : ${rentals}">
+<td th:text="${r.rentalId}">1</td>
+<td th:text="${r.memberName}">김서핑</td><td th:text="${r.shopName}">송정 서프샵</td><td th:text="${r.equipName}">숏보드 6'2</td>
+<td th:text="${r.rentTime}">2026-11-20 09:00</td><td th:text="${r.returnTime ?: '-'}">2026-11-20 12:00</td>
 <td th:text="${r.fee != null} ? ${#numbers.formatInteger(r.fee,3,'COMMA')} + '원' : '-'">30,000원</td>
 <td><span class="badge" th:classappend="${r.status == '대여중'} ? 'bg-danger' : 'bg-success'" th:text="${r.status}">반납완료</span></td>
 </tr></tbody></table>

@@ -8,14 +8,33 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 <main class="container pb-5">
-<h4 class="page-title">장비별 대여 실적</h4>
+<h4 class="page-title">장비별 대여 실적 보고서</h4>
+<form class="card mb-4" th:action="@{/rentals/stats}" method="get"><div class="card-body row g-2 align-items-end">
+<div class="col-md-3"><label class="form-label small text-muted">매장</label><select name="shopId" class="form-select"><option value="">전체 매장</option>
+<option th:each="s : ${shops}" th:value="${s.shopId}" th:text="${s.name}" th:selected="${s.shopId == selectedShop}">송정 서프샵</option></select></div>
+<div class="col-md-2"><label class="form-label small text-muted">시작일</label><input type="date" name="from" class="form-control" th:value="${from}"></div>
+<div class="col-md-2"><label class="form-label small text-muted">종료일</label><input type="date" name="to" class="form-control" th:value="${to}"></div>
+<div class="col-md-2"><label class="form-label small text-muted">최소 대여 건수</label><input type="number" min="0" name="minCount" class="form-control" placeholder="0" th:value="${minCount}"></div>
+<div class="col-auto"><button class="btn btn-primary">보고서 조회</button></div>
+<div class="col-auto"><a class="btn btn-outline-secondary" th:href="@{/rentals/stats}">초기화</a></div>
+</div></form>
+<div class="row g-3 mb-4" th:if="${reportSummary != null}">
+<div class="col-md-4"><div class="card summary-card"><div class="card-body"><div class="text-muted small">전체 대여 건수</div><div class="fs-5 fw-bold" th:text="${reportSummary.totalRentCount} + '회'">0회</div></div></div></div>
+<div class="col-md-4"><div class="card summary-card"><div class="card-body"><div class="text-muted small">반납 완료 건수</div><div class="fs-5 fw-bold text-success" th:text="${reportSummary.returnedCount} + '건'">0건</div></div></div></div>
+<div class="col-md-4"><div class="card summary-card"><div class="card-body"><div class="text-muted small">확정 대여 매출</div><div class="fs-5 fw-bold text-primary" th:text="${#numbers.formatInteger(reportSummary.totalSales,3,'COMMA')} + '원'">0원</div></div></div></div>
+</div>
 <table class="table align-middle">
-<thead><tr><th style="width:25%">장비</th><th>대여 횟수</th></tr></thead>
-<tbody><tr th:each="s : ${stats}">
-<td th:text="${s.equipName}">숏보드 6'2</td>
-<td><div class="d-flex align-items-center gap-2">
+<thead><tr><th>매장</th><th>장비</th><th>대여 횟수</th><th>반납완료 / 대여중</th><th>확정 매출</th></tr></thead>
+<tbody>
+<tr th:if="${#lists.isEmpty(stats)}"><td colspan="5" class="text-center text-muted py-4">조회된 실적 데이터가 없습니다.</td></tr>
+<tr th:each="s : ${stats}">
+<td th:text="${s.shopName ?: '-'}">송정 서프샵</td>
+<td class="fw-semibold" th:text="${s.equipName}">숏보드 6'2</td>
+<td style="width:28%"><div class="d-flex align-items-center gap-2">
 <div class="progress flex-grow-1" style="height:1.1rem"><div class="progress-bar" style="width:80%" th:style="'width:' + (${maxCount} > 0 ? ${s.rentCount} * 100 / ${maxCount} : 0) + '%'"></div></div>
 <span class="text-nowrap" th:text="${s.rentCount} + '회'">8회</span></div></td>
+<td><span class="text-success" th:text="${s.returnedCount ?: 0} + '건'">0건</span> / <span class="text-danger" th:text="${s.activeCount ?: 0} + '건'">0건</span></td>
+<td class="fw-semibold" th:text="${s.sales != null} ? ${#numbers.formatInteger(s.sales,3,'COMMA')} + '원' : '0원'">80,000원</td>
 </tr></tbody></table>
 </main>
 </body>
