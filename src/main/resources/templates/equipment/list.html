@@ -8,20 +8,38 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 <main class="container pb-5">
-<h4 class="page-title">장비 조회</h4>
-<form class="row g-2 mb-3" th:action="@{/equipments}" method="get">
-<div class="col-md-3"><select name="shopId" class="form-select"><option value="">전체 매장</option>
+<h4 class="page-title">장비 복합 조회</h4>
+<form class="card mb-4" th:action="@{/equipments}" method="get"><div class="card-body row g-2 align-items-end">
+<div class="col-md-2"><label class="form-label small text-muted">매장(샵)</label><select name="shopId" class="form-select"><option value="">전체 매장</option>
 <option th:each="s : ${shops}" th:value="${s.shopId}" th:text="${s.name}" th:selected="${s.shopId == selectedShop}">송정 서프샵</option></select></div>
-<div class="col-md-3"><select name="type" class="form-select"><option value="">전체 종류</option>
+<div class="col-md-2"><label class="form-label small text-muted">장비 종류</label><select name="type" class="form-select"><option value="">전체 종류</option>
 <option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${t == selectedType}">서프보드</option></select></div>
+<div class="col-md-2"><label class="form-label small text-muted">장비 상태</label><select name="status" class="form-select">
+<option value="">전체 상태</option>
+<option value="대여가능" th:selected="${selectedStatus == '대여가능'}">대여가능</option>
+<option value="대여중" th:selected="${selectedStatus == '대여중'}">대여중</option>
+<option value="정비중" th:selected="${selectedStatus == '정비중'}">정비중</option>
+</select></div>
+<div class="col-md-2"><label class="form-label small text-muted">최대 시간당 요금</label><input type="number" step="1000" name="maxPrice" class="form-control" placeholder="예: 20000" th:value="${maxPrice}"></div>
+<div class="col-md-2"><label class="form-label small text-muted">장비명</label><input type="text" name="keyword" class="form-control" placeholder="예: 숏보드" th:value="${keyword}"></div>
 <div class="col-auto"><button class="btn btn-primary">조회</button></div>
-</form>
+<div class="col-auto"><a class="btn btn-outline-secondary" th:href="@{/equipments}">초기화</a></div>
+</div></form>
+<div class="d-flex justify-content-between align-items-center mb-2">
+<span class="text-muted small">검색 결과: <strong th:text="${#lists.size(equipments)}">0</strong>건</span>
+</div>
 <table class="table table-hover align-middle">
-<thead><tr><th>장비명</th><th>종류</th><th>매장</th><th>시간당 요금</th><th>상태</th></tr></thead>
-<tbody><tr th:each="e : ${equipments}">
-<td th:text="${e.name}">숏보드 6'2</td><td th:text="${e.type}">서프보드</td><td th:text="${e.shopName}">송정 서프샵</td>
+<thead><tr><th>장비번호</th><th>장비명</th><th>종류</th><th>매장</th><th>시간당 요금</th><th>상태</th><th>대여</th></tr></thead>
+<tbody>
+<tr th:if="${#lists.isEmpty(equipments)}"><td colspan="7" class="text-center text-muted py-4">조건에 맞는 장비가 없습니다.</td></tr>
+<tr th:each="e : ${equipments}">
+<td th:text="${e.equipId}">1</td>
+<td class="fw-semibold" th:text="${e.name}">숏보드 6'2</td>
+<td th:text="${e.type}">서프보드</td>
+<td th:text="${e.shopName}">송정 서프샵</td>
 <td th:text="${#numbers.formatInteger(e.pricePerHour,3,'COMMA')} + '원'">10,000원</td>
 <td><span class="badge" th:classappend="${e.status == '대여가능'} ? 'bg-success' : (${e.status == '대여중'} ? 'bg-danger' : 'bg-secondary')" th:text="${e.status}">대여가능</span></td>
+<td><a th:if="${e.status == '대여가능'}" class="btn btn-outline-primary btn-sm" th:href="@{/rentals/new(equipId=${e.equipId}, shopId=${e.shopId})}">대여 등록</a><span th:if="${e.status != '대여가능'}" class="text-muted small">-</span></td>
 </tr></tbody></table>
 </main>
 </body>
