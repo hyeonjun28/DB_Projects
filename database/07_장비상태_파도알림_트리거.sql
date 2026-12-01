@@ -1,4 +1,38 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+
+-- 기존 파도_관측에도 풍속·풍향·수온을 추가한다. 기존 행의 미관측 값은 NULL이다.
+DECLARE
+    v_count NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_count FROM user_tab_columns
+    WHERE table_name='파도_관측' AND column_name='풍속_MPS';
+    IF v_count=0 THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE 파도_관측 ADD (풍속_mps NUMBER(5,2))';
+    END IF;
+    SELECT COUNT(*) INTO v_count FROM user_tab_columns
+    WHERE table_name='파도_관측' AND column_name='풍향';
+    IF v_count=0 THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE 파도_관측 ADD (풍향 VARCHAR2(3))';
+    END IF;
+    SELECT COUNT(*) INTO v_count FROM user_tab_columns
+    WHERE table_name='파도_관측' AND column_name='수온_C';
+    IF v_count=0 THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE 파도_관측 ADD (수온_c NUMBER(5,2))';
+    END IF;
+    SELECT COUNT(*) INTO v_count FROM user_constraints
+    WHERE table_name='파도_관측' AND constraint_name='CK_WAVE_WIND_SPEED';
+    IF v_count=0 THEN
+        EXECUTE IMMEDIATE q'~ALTER TABLE 파도_관측 ADD CONSTRAINT CK_WAVE_WIND_SPEED CHECK (풍속_mps >= 0)~';
+    END IF;
+    SELECT COUNT(*) INTO v_count FROM user_constraints
+    WHERE table_name='파도_관측' AND constraint_name='CK_WAVE_WIND_DIR';
+    IF v_count=0 THEN
+        EXECUTE IMMEDIATE q'~ALTER TABLE 파도_관측 ADD CONSTRAINT CK_WAVE_WIND_DIR CHECK (풍향 IN ('N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'))~';
+    END IF;
+END;
+/
+
+
 -- 01~06 설치 후 실행. 기존 07~08 설치 DB에서도 이 파일로 갱신할 수 있다.
 -- 지원 테이블은 최초 적용 시 생성하고, 트리거 네 개는 최신 정의로 교체한다.
 DECLARE

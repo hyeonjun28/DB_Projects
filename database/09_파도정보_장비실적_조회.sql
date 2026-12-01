@@ -4,7 +4,12 @@ WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 WITH 조회조건 AS (
     SELECT DATE '2026-11-05' AS 조회일 FROM dual
 )
-SELECT w.스팟명, TRUNC(w.관측_일시) AS 관측일, w.관측_일시, w.파고_m, w.파주기_초
+-- 별칭은 feature/backend의 spot/detail.html 모델 필드에 맞춘다.
+SELECT w.스팟명 AS "spotName",
+       TO_CHAR(w.관측_일시, 'YYYY-MM-DD') AS "obsDate",
+       TO_CHAR(w.관측_일시, 'HH24:MI:SS') AS "obsTime",
+       w.파고_m AS "waveHeight", w.파주기_초 AS "wavePeriod",
+       w.풍속_mps AS "windSpeed", w.풍향 AS "windDir", w.수온_c AS "waterTemp"
 FROM 파도_관측 w CROSS JOIN 조회조건 q
 WHERE w.관측_일시 >= q.조회일 AND w.관측_일시 < q.조회일 + 1
 ORDER BY w.스팟명, w.관측_일시;

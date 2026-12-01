@@ -8,11 +8,19 @@ CREATE TABLE 파도_관측 (
     관측_일시 DATE NOT NULL,
     파고_m NUMBER(5,2) NOT NULL,
     파주기_초 NUMBER(5,2),
+    풍속_mps NUMBER(5,2),
+    풍향 VARCHAR2(3),
+    수온_c NUMBER(5,2),
     CONSTRAINT PK_WAVE_OBSERVATION PRIMARY KEY (관측번호),
     CONSTRAINT FK_WAVE_SPOT FOREIGN KEY (스팟명) REFERENCES 서핑스팟(스팟명),
     CONSTRAINT UQ_WAVE_SPOT_TIME UNIQUE (스팟명, 관측_일시),
     CONSTRAINT CK_WAVE_HEIGHT CHECK (파고_m >= 0),
-    CONSTRAINT CK_WAVE_PERIOD CHECK (파주기_초 > 0)
+    CONSTRAINT CK_WAVE_PERIOD CHECK (파주기_초 > 0),
+    CONSTRAINT CK_WAVE_WIND_SPEED CHECK (풍속_mps >= 0),
+    CONSTRAINT CK_WAVE_WIND_DIR CHECK (
+        풍향 IN ('N','NNE','NE','ENE','E','ESE','SE','SSE',
+                 'S','SSW','SW','WSW','W','WNW','NW','NNW')
+    )
 );
 
 CREATE TABLE 장비 (
