@@ -25,4 +25,31 @@ public class SpotService {
     public int getSpotCount() {
         return spotRepository.count();
     }
+
+    // 사용자 입력 조건에 따른 서핑스팟 복합 검색
+    public List<Map<String, Object>> searchSpots(
+            String keyword,
+            String regionType,
+            String seabed,
+            Double minDepth,
+            Double maxDepth
+    ) {
+        return spotRepository.searchSpots(
+                keyword,
+                regionType,
+                seabed,
+                minDepth,
+                maxDepth
+        );
+    }
+
+    // 지역 특성 선택 목록 조회
+    public List<String> getRegionTypes() {
+        return spotRepository.findRegionTypes();
+    }
+
+    // 해저 지형 선택 목록 조회
+    public List<String> getSeabeds() {
+        return spotRepository.findSeabeds();
+    }
 }
