@@ -13,10 +13,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.math.BigDecimal;
 
 @Controller
 public class RentalController {
@@ -51,6 +54,60 @@ public class RentalController {
             model.addAttribute("errorMessage", "반납 대상 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
         }
         return "rental/return";
+    }
+
+    @GetMapping("/rentals/stats")
+    public String showEquipmentStatistics(
+            @RequestParam(required = false) String shopId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String minCount,
+            Model model
+    ) {
+        model.addAttribute("shops", List.of());
+        model.addAttribute("selectedShop", shopId);
+        model.addAttribute("from", from);
+        model.addAttribute("to", to);
+        model.addAttribute("minCount", minCount);
+        model.addAttribute("stats", List.of());
+        model.addAttribute("reportSummary", defaultStatsSummary());
+        model.addAttribute("maxCount", 0L);
+
+        try {
+            model.addAttribute("shops", rentalAvailabilityService.getShops());
+        } catch (DataAccessException e) {
+            log.warn("장비 실적 화면의 매장 목록 조회에 실패했습니다.", e);
+            model.addAttribute("errorMessage", "매장 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            return "rental/stats";
+        }
+
+        LocalDate fromDate;
+        LocalDate toDate;
+        Integer minimumCount;
+        try {
+            fromDate = parseDate(from, "시작일");
+            toDate = parseDate(to, "종료일");
+            minimumCount = parseMinimumCount(minCount);
+            if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+                throw new IllegalArgumentException("시작일은 종료일보다 늦을 수 없습니다.");
+            }
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            return "rental/stats";
+        }
+
+        try {
+            RentalService.EquipmentStatsResult result = rentalService.getEquipmentStatistics(
+                    shopId, fromDate, toDate, minimumCount
+            );
+            model.addAttribute("stats", result.stats());
+            model.addAttribute("reportSummary", result.reportSummary());
+            model.addAttribute("maxCount", result.maxCount());
+        } catch (DataAccessException e) {
+            log.warn("장비별 대여 실적 조회에 실패했습니다.", e);
+            model.addAttribute("errorMessage", "장비별 대여 실적을 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+        return "rental/stats";
     }
 
     @PostMapping("/rentals")
@@ -162,6 +219,40 @@ public class RentalController {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private LocalDate parseDate(String value, String label) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(label + " 형식이 올바르지 않습니다.", e);
+        }
+    }
+
+    private Integer parseMinimumCount(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            int count = Integer.parseInt(value.trim());
+            if (count < 0) {
+                throw new IllegalArgumentException("최소 대여 횟수는 0 이상이어야 합니다.");
+            }
+            return count;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("최소 대여 횟수는 정수로 입력해 주세요.", e);
+        }
+    }
+
+    private Map<String, Object> defaultStatsSummary() {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalRentCount", 0L);
+        summary.put("returnedCount", 0L);
+        summary.put("totalSales", BigDecimal.ZERO);
+        return summary;
     }
 
     private String createRentalError(DataAccessException error) {

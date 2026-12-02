@@ -6,8 +6,11 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.sql.CallableStatement;
+import java.sql.Date;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -99,5 +102,46 @@ public class RentalRepository {
                 ORDER BY r."대여_일시", r."대여번호"
                 """;
         return jdbcTemplate.queryForList(sql);
+    }
+
+    public List<Map<String, Object>> findEquipmentStatistics(
+            String shopId,
+            LocalDate from,
+            LocalDate to,
+            Integer minCount
+    ) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT e."샵이름", e."장비번호", e."장비명",
+                       COUNT(r."대여번호") AS 전체_대여_건수,
+                       COUNT(r."반납_일시") AS 반납_완료_건수,
+                       COUNT(r."대여번호") - COUNT(r."반납_일시") AS 대여중_건수,
+                       NVL(SUM(r."최종_요금"), 0) AS 확정_대여_매출
+                FROM "장비" e LEFT JOIN "대여_내역" r ON r."장비번호" = e."장비번호"
+                """);
+        List<Object> parameters = new ArrayList<>();
+
+        // 기간 조건을 LEFT JOIN의 ON에 두어 대여 이력이 없는 장비도 계속 포함한다.
+        if (from != null) {
+            sql.append(" AND r.\"대여_일시\" >= ?");
+            parameters.add(Date.valueOf(from));
+        }
+        if (to != null) {
+            sql.append(" AND r.\"대여_일시\" < ?");
+            parameters.add(Date.valueOf(to.plusDays(1)));
+        }
+
+        sql.append(" WHERE 1 = 1");
+        if (shopId != null && !shopId.isBlank()) {
+            sql.append(" AND e.\"샵이름\" = ?");
+            parameters.add(shopId.trim());
+        }
+        sql.append(" GROUP BY e.\"샵이름\", e.\"장비번호\", e.\"장비명\"");
+        if (minCount != null) {
+            sql.append(" HAVING COUNT(r.\"대여번호\") >= ?");
+            parameters.add(minCount);
+        }
+        sql.append(" ORDER BY e.\"샵이름\", 전체_대여_건수 DESC, e.\"장비번호\"");
+
+        return jdbcTemplate.queryForList(sql.toString(), parameters.toArray());
     }
 }

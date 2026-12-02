@@ -7,6 +7,8 @@ import org.springframework.stereotype.Repository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.sql.Date;
+import java.time.LocalDate;
 
 @Repository
 public class SpotRepository {
@@ -44,11 +46,13 @@ public class SpotRepository {
             String regionType,
             String seabed,
             Double minDepth,
-            Double maxDepth
+            Double maxDepth,
+            LocalDate date,
+            Double minWave
     ) {
         StringBuilder sql = new StringBuilder("""
-                SELECT "스팟명", "지역_특성", "해저_지형", "수심"
-                FROM "서핑스팟"
+                SELECT s."스팟명", s."지역_특성", s."해저_지형", s."수심"
+                FROM "서핑스팟" s
                 WHERE 1 = 1
                 """);
 
@@ -90,7 +94,21 @@ public class SpotRepository {
             params.add(maxDepth);
         }
 
-        sql.append(" ORDER BY \"스팟명\" ");
+        if (date != null || minWave != null) {
+            sql.append(" AND EXISTS (SELECT 1 FROM \"파도_관측\" w WHERE w.\"스팟명\" = s.\"스팟명\" ");
+            if (date != null) {
+                sql.append(" AND w.\"관측_일시\" >= ? AND w.\"관측_일시\" < ? ");
+                params.add(Date.valueOf(date));
+                params.add(Date.valueOf(date.plusDays(1)));
+            }
+            if (minWave != null) {
+                sql.append(" AND w.\"파고_m\" >= ? ");
+                params.add(minWave);
+            }
+            sql.append(")");
+        }
+
+        sql.append(" ORDER BY s.\"스팟명\" ");
 
         return jdbcTemplate.queryForList(
                 sql.toString(),
@@ -120,5 +138,53 @@ public class SpotRepository {
                 """;
 
         return jdbcTemplate.queryForList(sql, String.class);
+    }
+
+    public Map<String, Object> findSpotByName(String name) {
+        String sql = """
+                SELECT "스팟명", "지역_특성", "해저_지형", "수심"
+                FROM "서핑스팟"
+                WHERE "스팟명" = ?
+                """;
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, name);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public List<Map<String, Object>> findWaveObservations(
+            String spotName,
+            LocalDate from,
+            LocalDate to,
+            Double minWave
+    ) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT w."스팟명" AS "spotName",
+                       TO_CHAR(w."관측_일시", 'YYYY-MM-DD') AS "obsDate",
+                       TO_CHAR(w."관측_일시", 'HH24:MI:SS') AS "obsTime",
+                       w."파고_m" AS "waveHeight",
+                       w."파주기_초" AS "wavePeriod",
+                       w."풍속_mps" AS "windSpeed",
+                       w."풍향" AS "windDir",
+                       w."수온_c" AS "waterTemp"
+                FROM "파도_관측" w
+                WHERE w."스팟명" = ?
+                """);
+        List<Object> params = new ArrayList<>();
+        params.add(spotName);
+
+        if (from != null) {
+            sql.append(" AND w.\"관측_일시\" >= ?");
+            params.add(Date.valueOf(from));
+        }
+        if (to != null) {
+            sql.append(" AND w.\"관측_일시\" < ?");
+            params.add(Date.valueOf(to.plusDays(1)));
+        }
+        if (minWave != null) {
+            sql.append(" AND w.\"파고_m\" >= ?");
+            params.add(minWave);
+        }
+
+        sql.append(" ORDER BY w.\"스팟명\", w.\"관측_일시\"");
+        return jdbcTemplate.queryForList(sql.toString(), params.toArray());
     }
 }

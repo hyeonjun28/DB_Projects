@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 
 @Service
 public class SpotService {
@@ -32,15 +33,32 @@ public class SpotService {
             String regionType,
             String seabed,
             Double minDepth,
-            Double maxDepth
+            Double maxDepth,
+            LocalDate date,
+            Double minWave
     ) {
         return spotRepository.searchSpots(
                 keyword,
                 regionType,
                 seabed,
                 minDepth,
-                maxDepth
+                maxDepth,
+                date,
+                minWave
         );
+    }
+
+    public Map<String, Object> findSpotByName(String name) {
+        return spotRepository.findSpotByName(name);
+    }
+
+    public List<Map<String, Object>> findWaveObservations(
+            String spotName,
+            LocalDate from,
+            LocalDate to,
+            Double minWave
+    ) {
+        return spotRepository.findWaveObservations(spotName, from, to, minWave);
     }
 
     // 지역 특성 선택 목록 조회
