@@ -37,6 +37,62 @@ public class RentalController {
         this.rentalAvailabilityService = rentalAvailabilityService;
     }
 
+    @GetMapping("/rentals")
+    public String showRentalHistory(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String shopId,
+            @RequestParam(required = false) String memberKeyword,
+            @RequestParam(required = false) String status,
+            Model model
+    ) {
+        model.addAttribute("from", from);
+        model.addAttribute("to", to);
+        model.addAttribute("memberKeyword", memberKeyword);
+        model.addAttribute("selectedShop", shopId);
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("rentals", List.of());
+        model.addAttribute("summary", defaultRentalHistorySummary());
+
+        try {
+            model.addAttribute("shops", rentalAvailabilityService.getShops());
+        } catch (DataAccessException e) {
+            log.warn("대여 내역 화면의 매장 목록 조회에 실패했습니다.", e);
+            model.addAttribute("shops", List.of());
+            model.addAttribute("errorMessage", "매장 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            return "rental/history";
+        }
+
+        LocalDate fromDate;
+        LocalDate toDate;
+        try {
+            fromDate = parseDate(from, "시작일");
+            toDate = parseDate(to, "종료일");
+            if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+                throw new IllegalArgumentException("시작일은 종료일보다 늦을 수 없습니다.");
+            }
+            if (status != null && !status.isBlank()
+                    && !"대여중".equals(status) && !"반납완료".equals(status)) {
+                throw new IllegalArgumentException("상태 조건이 올바르지 않습니다.");
+            }
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            return "rental/history";
+        }
+
+        try {
+            RentalService.RentalHistoryResult result = rentalService.searchRentalHistory(
+                    fromDate, toDate, shopId, memberKeyword, status
+            );
+            model.addAttribute("rentals", result.rentals());
+            model.addAttribute("summary", result.summary());
+        } catch (DataAccessException e) {
+            log.warn("대여 내역 조회에 실패했습니다.", e);
+            model.addAttribute("errorMessage", "대여 내역을 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+        return "rental/history";
+    }
+
     @GetMapping("/rentals/new")
     public String showRentalForm(Model model) {
         model.addAttribute("form", rentalForm(null, null, null, null));
@@ -252,6 +308,15 @@ public class RentalController {
         summary.put("totalRentCount", 0L);
         summary.put("returnedCount", 0L);
         summary.put("totalSales", BigDecimal.ZERO);
+        return summary;
+    }
+
+    private Map<String, Object> defaultRentalHistorySummary() {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalCount", 0L);
+        summary.put("activeCount", 0L);
+        summary.put("returnedCount", 0L);
+        summary.put("totalFee", BigDecimal.ZERO);
         return summary;
     }
 

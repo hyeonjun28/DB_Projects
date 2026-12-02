@@ -52,6 +52,20 @@ public class RentalService {
     }
 
     @Transactional(readOnly = true)
+    public RentalHistoryResult searchRentalHistory(
+            LocalDate from,
+            LocalDate to,
+            String shopId,
+            String memberKeyword,
+            String status
+    ) {
+        RentalRepository.RentalHistoryResult result = rentalRepository.searchRentalHistory(
+                from, to, shopId, memberKeyword, status
+        );
+        return new RentalHistoryResult(result.rentals(), result.summary());
+    }
+
+    @Transactional(readOnly = true)
     public EquipmentStatsResult getEquipmentStatistics(
             String shopId,
             LocalDate from,
@@ -127,6 +141,12 @@ public class RentalService {
             List<Map<String, Object>> stats,
             Map<String, Object> reportSummary,
             long maxCount
+    ) {
+    }
+
+    public record RentalHistoryResult(
+            List<Map<String, Object>> rentals,
+            Map<String, Object> summary
     ) {
     }
 }

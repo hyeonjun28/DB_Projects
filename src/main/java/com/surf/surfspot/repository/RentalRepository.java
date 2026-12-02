@@ -104,6 +104,103 @@ public class RentalRepository {
         return jdbcTemplate.queryForList(sql);
     }
 
+    public RentalHistoryResult searchRentalHistory(
+            LocalDate from,
+            LocalDate to,
+            String shopId,
+            String memberKeyword,
+            String status
+    ) {
+        FilteredRentalQuery filteredQuery = buildRentalHistoryFilter(
+                from, to, shopId, memberKeyword, status
+        );
+
+        String rentalSql = """
+                SELECT r."대여번호" AS "rentalId",
+                       m."이름" AS "memberName",
+                       s."샵이름" AS "shopName",
+                       e."장비명" AS "equipName",
+                       TO_CHAR(r."대여_일시", 'YYYY-MM-DD HH24:MI') AS "rentTime",
+                       TO_CHAR(r."반납_일시", 'YYYY-MM-DD HH24:MI') AS "returnTime",
+                       r."최종_요금" AS "fee",
+                       CASE WHEN r."반납_일시" IS NULL THEN '대여중' ELSE '반납완료' END AS "status"
+                """ + filteredQuery.fromWhere()
+                + " ORDER BY r.\"대여_일시\" DESC, r.\"대여번호\" DESC";
+        List<Map<String, Object>> rentals = jdbcTemplate.queryForList(
+                rentalSql,
+                filteredQuery.parameters().toArray()
+        );
+
+        String summarySql = """
+                SELECT COUNT(*) AS "totalCount",
+                       NVL(SUM(CASE WHEN r."반납_일시" IS NULL THEN 1 ELSE 0 END), 0) AS "activeCount",
+                       NVL(SUM(CASE WHEN r."반납_일시" IS NOT NULL THEN 1 ELSE 0 END), 0) AS "returnedCount",
+                       NVL(SUM(r."최종_요금"), 0) AS "totalFee"
+                """ + filteredQuery.fromWhere();
+        Map<String, Object> summary = jdbcTemplate.queryForMap(
+                summarySql,
+                filteredQuery.parameters().toArray()
+        );
+
+        return new RentalHistoryResult(rentals, summary);
+    }
+
+    private FilteredRentalQuery buildRentalHistoryFilter(
+            LocalDate from,
+            LocalDate to,
+            String shopId,
+            String memberKeyword,
+            String status
+    ) {
+        StringBuilder fromWhere = new StringBuilder("""
+                FROM "대여_내역" r
+                JOIN "일반회원" m ON m."아이디" = r."일반회원_아이디"
+                JOIN "장비" e ON e."장비번호" = r."장비번호"
+                JOIN "서핑샵" s ON s."샵이름" = e."샵이름"
+                WHERE 1 = 1
+                """);
+        List<Object> parameters = new ArrayList<>();
+
+        if (from != null) {
+            fromWhere.append(" AND r.\"대여_일시\" >= ?");
+            parameters.add(Date.valueOf(from));
+        }
+        if (to != null) {
+            fromWhere.append(" AND r.\"대여_일시\" < ?");
+            parameters.add(Date.valueOf(to.plusDays(1)));
+        }
+        if (shopId != null && !shopId.isBlank()) {
+            fromWhere.append(" AND s.\"샵이름\" = ?");
+            parameters.add(shopId.trim());
+        }
+        if (memberKeyword != null && !memberKeyword.isBlank()) {
+            String escaped = memberKeyword.trim()
+                    .replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_");
+            String keywordPattern = "%" + escaped + "%";
+            fromWhere.append(" AND (m.\"아이디\" LIKE ? ESCAPE '!' OR m.\"이름\" LIKE ? ESCAPE '!')");
+            parameters.add(keywordPattern);
+            parameters.add(keywordPattern);
+        }
+        if ("대여중".equals(status)) {
+            fromWhere.append(" AND r.\"반납_일시\" IS NULL");
+        } else if ("반납완료".equals(status)) {
+            fromWhere.append(" AND r.\"반납_일시\" IS NOT NULL");
+        }
+
+        return new FilteredRentalQuery(fromWhere.toString(), parameters);
+    }
+
+    private record FilteredRentalQuery(String fromWhere, List<Object> parameters) {
+    }
+
+    public record RentalHistoryResult(
+            List<Map<String, Object>> rentals,
+            Map<String, Object> summary
+    ) {
+    }
+
     public List<Map<String, Object>> findEquipmentStatistics(
             String shopId,
             LocalDate from,
