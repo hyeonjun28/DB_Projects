@@ -102,7 +102,7 @@ public class SpotRepository {
                 params.add(Date.valueOf(date.plusDays(1)));
             }
             if (minWave != null) {
-                sql.append(" AND w.\"파고_m\" >= ? ");
+                sql.append(" AND w.\"파고_M\" >= ? ");
                 params.add(minWave);
             }
             sql.append(")");
@@ -160,11 +160,11 @@ public class SpotRepository {
                 SELECT w."스팟명" AS "spotName",
                        TO_CHAR(w."관측_일시", 'YYYY-MM-DD') AS "obsDate",
                        TO_CHAR(w."관측_일시", 'HH24:MI:SS') AS "obsTime",
-                       w."파고_m" AS "waveHeight",
+                       w."파고_M" AS "waveHeight",
                        w."파주기_초" AS "wavePeriod",
-                       w."풍속_mps" AS "windSpeed",
+                       w."풍속_MPS" AS "windSpeed",
                        w."풍향" AS "windDir",
-                       w."수온_c" AS "waterTemp"
+                       w."수온_C" AS "waterTemp"
                 FROM "파도_관측" w
                 WHERE w."스팟명" = ?
                 """);
@@ -180,7 +180,7 @@ public class SpotRepository {
             params.add(Date.valueOf(to.plusDays(1)));
         }
         if (minWave != null) {
-            sql.append(" AND w.\"파고_m\" >= ?");
+            sql.append(" AND w.\"파고_M\" >= ?");
             params.add(minWave);
         }
 

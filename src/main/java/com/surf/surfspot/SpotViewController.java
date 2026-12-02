@@ -12,6 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Controller
 public class SpotViewController {
@@ -86,11 +88,20 @@ public class SpotViewController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "서핑 스팟을 찾을 수 없습니다.");
         }
 
-        model.addAttribute("spot", spot);
+        Map<String, Object> spotView = new LinkedHashMap<>(spot);
+        Object spotName = spot.get("스팟명");
+        spotView.put("name", spotName);
+        spotView.put("region", spot.get("지역_특성"));
+        // 상세 화면의 경로 변수는 ID 컬럼이 아니라 스팟명입니다.
+        spotView.put("spotId", spotName);
+
+        model.addAttribute("spot", spotView);
         model.addAttribute("waves", spotService.findWaveObservations(name, fromDate, toDate, minWave));
         model.addAttribute("from", fromDate == null ? null : fromDate.toString());
         model.addAttribute("to", toDate == null ? null : toDate.toString());
         model.addAttribute("minWave", minWave);
+        model.addAttribute("selectedDate",
+                fromDate != null && fromDate.equals(toDate) ? fromDate.toString() : null);
         return "spot/detail";
     }
 
