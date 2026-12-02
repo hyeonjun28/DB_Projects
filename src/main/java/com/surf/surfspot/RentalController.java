@@ -220,6 +220,7 @@ public class RentalController {
             model.addAttribute("returnResult", Map.of(
                     "rentalId", returned.rentalId(),
                     "equipName", returned.equipmentName(),
+                    "hours", returned.hours(),
                     "fee", returned.fee()
             ));
             model.addAttribute("rentals", returned.activeRentals());

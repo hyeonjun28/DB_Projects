@@ -41,9 +41,16 @@ public class RentalService {
         }
 
         BigDecimal fee = rentalRepository.returnRental(rentalId);
-        String equipmentName = rentalRepository.findRentalEquipmentName(rentalId);
+        RentalRepository.RentalReturnDetails details =
+                rentalRepository.findRentalReturnDetails(rentalId);
         List<Map<String, Object>> activeRentals = rentalRepository.findActiveRentals();
-        return new RentalReturn(rentalId, equipmentName, fee, activeRentals);
+        return new RentalReturn(
+                rentalId,
+                details.equipmentName(),
+                details.hours(),
+                fee,
+                activeRentals
+        );
     }
 
     @Transactional(readOnly = true)
@@ -132,6 +139,7 @@ public class RentalService {
     public record RentalReturn(
             long rentalId,
             String equipmentName,
+            int hours,
             BigDecimal fee,
             List<Map<String, Object>> activeRentals
     ) {

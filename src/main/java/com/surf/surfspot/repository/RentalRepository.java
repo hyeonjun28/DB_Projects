@@ -78,14 +78,25 @@ public class RentalRepository {
         );
     }
 
-    public String findRentalEquipmentName(long rentalId) {
+    public RentalReturnDetails findRentalReturnDetails(long rentalId) {
         String sql = """
-                SELECT e."장비명"
+                SELECT e."장비명" AS "equipName",
+                       GREATEST(
+                           1,
+                           CEIL(ROUND((r."반납_일시" - r."대여_일시") * 86400) / 3600)
+                       ) AS "hours"
                 FROM "대여_내역" r
                 JOIN "장비" e ON e."장비번호" = r."장비번호"
                 WHERE r."대여번호" = ?
                 """;
-        return jdbcTemplate.queryForObject(sql, String.class, rentalId);
+        return jdbcTemplate.queryForObject(sql, (resultSet, rowNum) ->
+                new RentalReturnDetails(
+                        resultSet.getString("equipName"),
+                        resultSet.getInt("hours")
+                ), rentalId);
+    }
+
+    public record RentalReturnDetails(String equipmentName, int hours) {
     }
 
     public List<Map<String, Object>> findActiveRentals() {
