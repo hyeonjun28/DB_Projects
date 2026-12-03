@@ -1,0 +1,11 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css");
+:root{--navy:#0b3c5d;--teal:#1d7a8c;--sand:#f2e8cf;--foam:#f6f9fb;--bs-primary:#1d7a8c;--bs-primary-rgb:29,122,140}
+body{font-family:Pretendard,system-ui,sans-serif;background:var(--foam);color:#14242e}
+.navbar{background:var(--navy)}
+.navbar .nav-link{color:#cfe0ea}
+.navbar .nav-link:hover,.navbar .nav-link.active{color:var(--sand)}
+.btn-primary{--bs-btn-bg:var(--teal);--bs-btn-border-color:var(--teal);--bs-btn-hover-bg:var(--navy);--bs-btn-hover-border-color:var(--navy)}
+.page-title{border-left:4px solid var(--teal);padding-left:.75rem;margin:1.5rem 0 1.25rem;font-weight:700}
+.card,.table{background:#fff}
+.card{border:1px solid #dce6ec}
+.table thead th{background:var(--sand);border-bottom:0}

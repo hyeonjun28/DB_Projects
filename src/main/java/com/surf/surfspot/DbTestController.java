@@ -25,7 +25,7 @@ public class DbTestController {
                 + count + "건";
     }
 
-    @GetMapping("/spots")
+    @GetMapping("/api/spots")
     public List<Map<String, Object>> getSpots() {
         return spotService.getAllSpots();
     }

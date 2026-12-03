@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('반납 처리')}">
+<meta charset="UTF-8"><title>반납 처리</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="../../static/css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container pb-5">
+<h4 class="page-title">반납 처리</h4>
+<div class="card mb-4" th:if="${returnResult}"><div class="card-body">
+<h6 class="mb-3">반납이 완료되었습니다</h6>
+<dl class="row mb-0"><dt class="col-sm-3">장비</dt><dd class="col-sm-9" th:text="${returnResult.equipName}">숏보드 6'2</dd>
+<dt class="col-sm-3">이용 시간</dt><dd class="col-sm-9" th:text="${returnResult.hours} + '시간'">3시간</dd>
+<dt class="col-sm-3">반납 요금</dt><dd class="col-sm-9 fw-bold" th:text="${#numbers.formatInteger(returnResult.fee,3,'COMMA')} + '원'">30,000원</dd></dl>
+</div></div>
+<table class="table table-hover align-middle">
+<thead><tr><th>회원</th><th>장비</th><th>대여 시각</th><th></th></tr></thead>
+<tbody><tr th:each="r : ${rentals}">
+<td th:text="${r.memberName}">김서핑</td><td th:text="${r.equipName}">숏보드 6'2</td><td th:text="${r.rentTime}">2026-11-20 09:00</td>
+<td><form method="post" th:action="@{/rentals/{id}/return(id=${r.rentalId})}"><button class="btn btn-primary btn-sm">반납 처리</button></form></td>
+</tr></tbody></table>
+</main>
+</body>
+</html>
