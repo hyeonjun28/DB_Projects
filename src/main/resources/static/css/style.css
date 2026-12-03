@@ -8,4 +8,6 @@ body{font-family:Pretendard,system-ui,sans-serif;background:var(--foam);color:#1
 .page-title{border-left:4px solid var(--teal);padding-left:.75rem;margin:1.5rem 0 1.25rem;font-weight:700}
 .card,.table{background:#fff}
 .card{border:1px solid #dce6ec}
+.summary-card{border-left:4px solid var(--teal)}
+.progress-bar{background-color:var(--teal)}
 .table thead th{background:var(--sand);border-bottom:0}

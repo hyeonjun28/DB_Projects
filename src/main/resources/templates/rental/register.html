@@ -10,17 +10,27 @@
 <main class="container pb-5">
 <h4 class="page-title">대여 등록</h4>
 <div class="alert alert-info" th:if="${message}" th:text="${message}">대여 가능한 장비입니다.</div>
+<div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}">대여 처리 중 오류가 발생했습니다.</div>
+<div class="card mb-4 border-success" th:if="${rentalResult}"><div class="card-body">
+<h6 class="text-success fw-bold mb-3">대여 등록이 완료되었습니다 (저장 프로시저 · 트리거 자동 반영)</h6>
+<dl class="row mb-0">
+<dt class="col-sm-3">대여 번호</dt><dd class="col-sm-9" th:text="${rentalResult.rentalId}">101</dd>
+<dt class="col-sm-3">회원</dt><dd class="col-sm-9" th:text="${rentalResult.memberId}">user01</dd>
+<dt class="col-sm-3">장비</dt><dd class="col-sm-9" th:text="${rentalResult.equipName}">숏보드 6'2</dd>
+<dt class="col-sm-3">장비 상태 변경</dt><dd class="col-sm-9"><span class="badge bg-secondary">대여가능</span> → <span class="badge bg-danger">대여중</span></dd>
+</dl>
+</div></div>
 <form method="post" th:action="@{/rentals}" class="card"><div class="card-body row g-3">
-<div class="col-md-6"><label class="form-label">회원</label><select name="memberId" class="form-select">
-<option th:each="m : ${members}" th:value="${m.memberId}" th:text="${m.name}" th:selected="${m.memberId == form?.memberId}">김서핑</option></select></div>
+<div class="col-md-6"><label class="form-label">회원</label><select name="memberId" class="form-select" required>
+<option th:each="m : ${members}" th:value="${m.memberId}" th:text="${m.name + ' (' + m.memberId + ')'}" th:selected="${m.memberId == form?.memberId}">김서핑</option></select></div>
 <div class="col-md-6"><label class="form-label">렌탈 매장</label><select name="shopId" class="form-select">
 <option th:each="s : ${shops}" th:value="${s.shopId}" th:text="${s.name}" th:selected="${s.shopId == form?.shopId}">송정 서프샵</option></select></div>
-<div class="col-md-6"><label class="form-label">장비</label><select name="equipId" class="form-select">
-<option th:each="e : ${equipments}" th:value="${e.equipId}" th:text="${e.name}" th:selected="${e.equipId == form?.equipId}">숏보드 6'2</option></select></div>
+<div class="col-md-6"><label class="form-label">장비</label><select name="equipId" class="form-select" required>
+<option th:each="e : ${equipments}" th:value="${e.equipId}" th:text="${e.name + ' [' + e.status + ']'}" th:selected="${e.equipId == form?.equipId}">숏보드 6'2</option></select></div>
 <div class="col-md-6"><label class="form-label">대여 일시</label><input type="datetime-local" name="rentTime" class="form-control" th:value="${form?.rentTime}"></div>
 <div class="col-12 d-flex gap-2">
-<button type="submit" class="btn btn-outline-primary" th:formaction="@{/rentals/check}" formaction="/rentals/check">대여 가능 여부 확인</button>
-<button type="submit" class="btn btn-primary">대여 등록</button></div>
+<button type="submit" class="btn btn-outline-primary" th:formaction="@{/rentals/check}" formaction="/rentals/check">대여 가능 여부 확인 (SP)</button>
+<button type="submit" class="btn btn-primary">대여 등록 (SP + 트리거)</button></div>
 </div></form>
 </main>
 </body>
